@@ -92,7 +92,7 @@ Y así se comienza a ejecutar la rutina de interrupción. Estas tienen el mismo 
 
 El simulador permite realizar llamadas al sistema o _syscalls_. En el simulador, estas llamadas son realizadas idénticamente a las interrupciones. Así, para realizar una _syscall_ basta con interrumpir a la CPU con el número de interrupción correspondiente. Estos números son:
 
-- `INT 0`: termina la ejecución del programa, equivalente a la instrucción [`HLT`](./instructions/hlt);
+- `INT 0`: termina la ejecución del programa;
 - `INT 3`: incia el modo de depuración (_breakpoint_);
 - `INT 5`: genera un número aleatorio entre 0 y AL (inclusive) y lo almacena en AL;
 - `INT 6`: lee un carácter del [teclado](../io/devices/keyboard);

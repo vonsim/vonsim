@@ -164,7 +164,11 @@ export async function handleCPUEvent(event: SimulatorEvent<"cpu:">): Promise<voi
       return;
     }
 
-    case "cpu:halt":
+    case "cpu:halt": {
+      // HLT: the CPU is halted, waiting for an interrupt. Do not finish.
+      return;
+    }
+
     case "cpu:int.0": {
       store.set(cycleAtom, { phase: "stopped" });
       finishSimulation();
