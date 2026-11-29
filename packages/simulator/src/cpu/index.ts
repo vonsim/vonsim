@@ -107,28 +107,52 @@ export class CPU extends Component {
    * Called by the Computer.
    */
   *run(): EventGenerator {
+    // Whether the CPU is currently halted (HLT). While halted, the CPU does
+    // not fetch or execute new instructions; it only waits for an interrupt.
+    let halted = false;
+
     // Infinite loop until computer halts
     while (true) {
-      // Gets the instruction at the current IP from `this.#instructions`
-      const IP = this.#registers.IP;
-      const syscallNumber = getSyscallNumber(IP);
-      if (syscallNumber !== null) {
-        // Syscall
-        const continueExecuting = yield* handleSyscall(this.computer, syscallNumber);
-        if (!continueExecuting) return;
-      } else {
-        const instruction = this.#instructions.get(IP.unsigned);
-        if (!instruction) {
-          yield {
-            type: "cpu:error",
-            error: new SimulatorError("no-instruction", this.#registers.IP),
-          };
-          return;
+      if (halted) {
+        // Halted: wait for the first interrupt to wake the CPU up
+        if (this.getFlag("IF") && this.computer.io.pic?.isINTRActive()) {
+          // Start interrupt phase
+          yield { type: "cpu:cycle.interrupt" };
+          const intn = yield* this.computer.io.pic.handleINTR();
+          yield* this.getMBR("ri.l");
+          yield* this.updateByteRegister("ri.h", Byte.zero(8));
+          yield* this.startInterrupt(intn);
+          halted = false;
+        } else {
+          // Still halted, yield the end of the cycle and wait
+          yield { type: "cpu:cycle.end" };
+          continue;
         }
+      } else {
+        // Gets the instruction at the current IP from `this.#instructions`
+        const IP = this.#registers.IP;
+        const syscallNumber = getSyscallNumber(IP);
+        if (syscallNumber !== null) {
+          // Syscall
+          const continueExecuting = yield* handleSyscall(this.computer, syscallNumber);
+          if (!continueExecuting) return;
+        } else {
+          const instruction = this.#instructions.get(IP.unsigned);
+          if (!instruction) {
+            yield {
+              type: "cpu:error",
+              error: new SimulatorError("no-instruction", this.#registers.IP),
+            };
+            return;
+          }
 
-        // Execute the instruction, and checks if the instruction returned `false` (halt)
-        const continueExecuting = yield* instruction.execute(this.computer);
-        if (!continueExecuting) return;
+          // Execute the instruction
+          const continueExecuting = yield* instruction.execute(this.computer);
+          if (!continueExecuting) return;
+
+          // HLT halts the CPU until the next interrupt
+          if (instruction.name === "HLT") halted = true;
+        }
       }
 
       // Check for interrupts
@@ -139,10 +163,11 @@ export class CPU extends Component {
         yield* this.getMBR("ri.l");
         yield* this.updateByteRegister("ri.h", Byte.zero(8));
         yield* this.startInterrupt(intn);
+        halted = false;
       }
 
-      // End cycle and repeat
-      yield { type: "cpu:cycle.end" };
+      // End cycle and repeat (unless still halted, which waits above)
+      if (!halted) yield { type: "cpu:cycle.end" };
     }
   }
 

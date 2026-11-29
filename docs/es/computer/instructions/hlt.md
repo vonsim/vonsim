@@ -1,6 +1,6 @@
 # HLT
 
-Esta instrucción finaliza la ejecución del programa.
+Esta instrucción detiene la CPU hasta que se produzca la primera interrupción.
 
 ## Uso
 

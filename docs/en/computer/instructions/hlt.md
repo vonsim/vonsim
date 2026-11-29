@@ -1,6 +1,6 @@
 # HLT
 
-This instruction halts the execution of the program.
+This instruction halts the CPU until the first interrupt is produced.
 
 ## Usage
 

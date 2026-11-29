@@ -92,7 +92,7 @@ And thus begins to execute the interrupt routine. These have the same format as 
 
 The simulator allows system calls or _syscalls_. In the simulator, these calls are made identically to interrupts. Thus, to make a _syscall_, it's enough to interrupt the CPU with the corresponding interrupt number. These numbers are:
 
-- `INT 0`: terminates the program execution, equivalent to the [`HLT`](./instructions/hlt) instruction;
+- `INT 0`: terminates the program execution;
 - `INT 3`: starts debugging mode (_breakpoint_);
 - `INT 5`: generates a random number between 0 and AL (inclusive) and stores it in AL;
 - `INT 6`: reads a character from the [keyboard](../io/devices/keyboard);
